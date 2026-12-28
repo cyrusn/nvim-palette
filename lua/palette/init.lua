@@ -44,20 +44,20 @@ end
 
 function M.func(fn, ...)
 	assert(type(fn) == "function", "Expected a function")
-	local n_args, args = select("#", ...), { ... }
+	local args = vim.F.pack_len(...)
 	return function(...)
-		local n_extra = select("#", ...)
-		if n_extra == 0 then
-			return fn(unpack(args, 1, n_args))
+		local extra = vim.F.pack_len(...)
+		if extra.n == 0 then
+			return fn(vim.F.unpack_len(args))
 		end
-		local call_args = {}
-		for i = 1, n_args do
+		local call_args = { n = args.n + extra.n }
+		for i = 1, args.n do
 			call_args[i] = args[i]
 		end
-		for i = 1, n_extra do
-			call_args[n_args + i] = select(i, ...)
+		for i = 1, extra.n do
+			call_args[args.n + i] = extra[i]
 		end
-		return fn(unpack(call_args, 1, n_args + n_extra))
+		return fn(vim.F.unpack_len(call_args))
 	end
 end
 
