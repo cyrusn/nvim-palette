@@ -16,8 +16,8 @@ vim.pack.add({ "https://github.com/cyrusn/nvim-palette" })
 
 ```lua
 {
-	"cyrusn/nvim-palette",
-	opts = {},
+  "cyrusn/nvim-palette",
+  opts = {},
 }
 ```
 
@@ -28,23 +28,23 @@ local palette = require("palette")
 local cmd, prompt, func = palette.cmd, palette.prompt, palette.func
 
 palette.setup({
-	title = "Command Palette",
-	picker = "auto", -- "auto" | "mini.pick" | "snacks" | "fzf-lua" | "telescope" | "ui_select" | fn
-	sources = {}, -- optional external action providers (e.g. function() return require("mini.pick").registry end)
-	exclude = {}, -- action names to hide
+  title = "Command Palette",
+  picker = "auto", -- "auto" | "mini.pick" | "snacks" | "fzf-lua" | "telescope" | "ui_select" | fn
+  sources = {}, -- optional external action providers (e.g. function() return require("mini.pick").registry end)
+  exclude = {}, -- action names to hide
 })
 
 palette.add({
-	health = cmd("checkhealth"),
-	restart = cmd("restart"),
-	buf = {
-		write = cmd("w"),
-		delete = func(vim.api.nvim_buf_delete, 0, {}),
-	},
-	mason = {
-		open = cmd("Mason"),
-		install = prompt("MasonInstall"),
-	},
+  health = cmd("checkhealth"),
+  restart = cmd("restart"),
+  buf = {
+    write = cmd("w"),
+    delete = func(vim.api.nvim_buf_delete, 0, {}),
+  },
+  mason = {
+    open = cmd("Mason"),
+    install = prompt("MasonInstall"),
+  },
 })
 
 vim.keymap.set({ "n", "x" }, "<leader>p", palette.open, { desc = "Command Palette" })
@@ -58,7 +58,7 @@ You can also invoke the palette via `:Palette` (including visual range `:'<,'>Pa
 - `palette.add(actions, opts?)` — register top-level functions (`{ name = fn }`) or grouped tables (`{ group = { name = fn } }` → `group_name`). Optional `opts.exclude` hides entries by name. Safe to call in any load order.
 - `palette.open(opts?)` — open the Command Palette (optional per-call overrides for `title`, `picker`, `sources`, `selection`).
 - `palette.cmd(command)` — returns a function that executes `vim.cmd(command)`.
-- `palette.prompt(command)` — returns a function that prefills `:command ` on the command line for interactive completion.
+- `palette.prompt(command)` — returns a function that prefills `:command` on the command line for interactive completion.
 - `palette.func(fn, ...)` — returns a `nil`-safe wrapper binding preset arguments to `fn`.
 - `palette.selection` — `{ line_start, line_end }` while an action invoked from Visual mode is running, or `nil` otherwise.
 
@@ -70,12 +70,12 @@ Each item in `sources` is a function `function() -> table<string, function>` cal
 
 ```lua
 palette.setup({
-	sources = {
-		function()
-			return require("mini.pick").registry
-		end,
-	},
-	exclude = { "cli", "registry" },
+  sources = {
+    function()
+      return require("mini.pick").registry
+    end,
+  },
+  exclude = { "cli", "registry" },
 })
 ```
 
@@ -83,12 +83,12 @@ palette.setup({
 
 ```lua
 palette.setup({
-	sources = {
-		function()
-			return require("telescope.builtin")
-		end,
-	},
-	exclude = { "builtin", "reloader" },
+  sources = {
+    function()
+      return require("telescope.builtin")
+    end,
+  },
+  exclude = { "builtin", "reloader" },
 })
 ```
 
@@ -96,17 +96,17 @@ palette.setup({
 
 ```lua
 palette.setup({
-	sources = {
-		function()
-			local fzf = require("fzf-lua")
-			return {
-				files = fzf.files,
-				grep = fzf.live_grep,
-				buffers = fzf.buffers,
-				git_status = fzf.git_status,
-			}
-		end,
-	},
+  sources = {
+    function()
+      local fzf = require("fzf-lua")
+      return {
+        files = fzf.files,
+        grep = fzf.live_grep,
+        buffers = fzf.buffers,
+        git_status = fzf.git_status,
+      }
+    end,
+  },
 })
 ```
 
@@ -114,16 +114,16 @@ palette.setup({
 
 ```lua
 palette.setup({
-	sources = {
-		function()
-			return {
-				files = Snacks.picker.files,
-				grep = Snacks.picker.grep,
-				buffers = Snacks.picker.buffers,
-				diagnostics = Snacks.picker.diagnostics,
-			}
-		end,
-	},
+  sources = {
+    function()
+      return {
+        files = Snacks.picker.files,
+        grep = Snacks.picker.grep,
+        buffers = Snacks.picker.buffers,
+        diagnostics = Snacks.picker.diagnostics,
+      }
+    end,
+  },
 })
 ```
 
@@ -131,16 +131,16 @@ palette.setup({
 
 ```lua
 palette.setup({
-	sources = {
-		function()
-			if vim.bo.filetype ~= "lua" then
-				return {}
-			end
-			return {
-				lua_source_file = palette.cmd("source %"),
-			}
-		end,
-	},
+  sources = {
+    function()
+      if vim.bo.filetype ~= "lua" then
+        return {}
+      end
+      return {
+        lua_source_file = palette.cmd("source %"),
+      }
+    end,
+  },
 })
 ```
 
@@ -151,24 +151,24 @@ You can hide entries coming from `sources` (or previously registered entries) ei
 ```lua
 -- Global exclusions in setup()
 palette.setup({
-	sources = {
-		function()
-			return require("mini.pick").registry
-		end,
-	},
-	exclude = { "cli", "registry" },
+  sources = {
+    function()
+      return require("mini.pick").registry
+    end,
+  },
+  exclude = { "cli", "registry" },
 })
 
 -- Replace raw pickers with scoped entries and hide the originals in one call
 palette.add({
-	history = {
-		cmd = palette.cmd('Pick history scope="cmd"'),
-		search = palette.cmd('Pick history scope="search"'),
-	},
-	lsp = {
-		definition = palette.cmd('Pick lsp scope="definition"'),
-		references = palette.cmd('Pick lsp scope="references"'),
-	},
+  history = {
+    cmd = palette.cmd('Pick history scope="cmd"'),
+    search = palette.cmd('Pick history scope="search"'),
+  },
+  lsp = {
+    definition = palette.cmd('Pick lsp scope="definition"'),
+    references = palette.cmd('Pick lsp scope="references"'),
+  },
 }, { exclude = { "history", "lsp" } })
 ```
 
