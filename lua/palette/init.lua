@@ -3,10 +3,52 @@ local pickers = require("palette.pickers")
 local M = {}
 local entries = {}
 local excluded = {}
+local function format_error(err)
+	if err == nil then
+		return "Unknown error", vim.log.levels.ERROR
+	end
+	if type(err) ~= "string" then
+		return vim.inspect(err), vim.log.levels.ERROR
+	end
+
+	local first_line = err:match("^([^\r\n]+)") or err
+
+	-- Vim Ex command error: e.g. "... Vim(packdel):E5809: Nothing to remove"
+	local vim_cmd_msg = first_line:match(".*Vim%b():(.+)")
+	if vim_cmd_msg then
+		return vim.trim(vim_cmd_msg), vim.log.levels.WARN
+	end
+
+	-- Generic Vim error: e.g. "... Vim:E492: Not an editor command: Foo"
+	local vim_err_msg = first_line:match(".*Vim:(E%d+: .+)")
+	if vim_err_msg then
+		return vim.trim(vim_err_msg), vim.log.levels.WARN
+	end
+
+	-- Lua error inside a user :command callback (strip nvim_exec2 wrapper prefix)
+	local lua_cmd_msg = first_line:match("Vim:Lua :command callback: (.+)")
+	if lua_cmd_msg then
+		return vim.trim(lua_cmd_msg), vim.log.levels.ERROR
+	end
+
+	-- Other nvim_exec2 errors such as Vim :throw
+	local exec_msg = first_line:match("nvim_exec2%(%).-line %d+: (.+)")
+	if exec_msg then
+		return vim.trim(exec_msg), vim.log.levels.WARN
+	end
+
+	return err, vim.log.levels.ERROR
+end
+
+local function default_on_error(err, ctx)
+	vim.notify(err, ctx.level, { title = ctx.title })
+end
+
 local config = {
 	title = "Command Palette",
 	picker = "auto",
 	sources = {},
+	on_error = default_on_error,
 }
 
 function M.setup(opts)
@@ -19,6 +61,10 @@ function M.setup(opts)
 	end
 	if opts.sources ~= nil then
 		config.sources = opts.sources
+	end
+	if opts.on_error ~= nil then
+		assert(type(opts.on_error) == "function", "Expected function for on_error")
+		config.on_error = opts.on_error
 	end
 	for _, name in ipairs(opts.exclude or {}) do
 		excluded[name] = true
@@ -81,6 +127,7 @@ end
 
 function M.open(opts)
 	opts = vim.tbl_extend("force", config, opts or {})
+	assert(type(opts.on_error) == "function", "Expected function for on_error")
 
 	if opts.selection then
 		M.selection = opts.selection
@@ -123,7 +170,13 @@ function M.open(opts)
 		local ok, err = pcall(all[chosen])
 		M.selection = nil
 		if not ok then
-			error(err)
+			local msg, level = format_error(err)
+			opts.on_error(msg, {
+				name = chosen,
+				raw = err,
+				level = level,
+				title = opts.title,
+			})
 		end
 	end)
 end

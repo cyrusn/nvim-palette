@@ -32,6 +32,7 @@ palette.setup({
   picker = "auto", -- "auto" | "mini.pick" | "snacks" | "fzf-lua" | "telescope" | "ui_select" | fn
   sources = {}, -- optional external action providers (e.g. function() return require("mini.pick").registry end)
   exclude = {}, -- action names to hide
+  on_error = nil, -- optional function(err, ctx) error handler (defaults to vim.notify)
 })
 
 palette.add({
@@ -54,9 +55,9 @@ You can also invoke the palette via `:Palette` (including visual range `:'<,'>Pa
 
 ## API
 
-- `palette.setup(opts)` — configure `title`, `picker`, `sources`, and `exclude`.
+- `palette.setup(opts)` — configure `title`, `picker`, `sources`, `exclude`, and `on_error`.
 - `palette.add(actions, opts?)` — register top-level functions (`{ name = fn }`) or grouped tables (`{ group = { name = fn } }` → `group_name`). Optional `opts.exclude` hides entries by name. Safe to call in any load order.
-- `palette.open(opts?)` — open the Command Palette (optional per-call overrides for `title`, `picker`, `sources`, `selection`).
+- `palette.open(opts?)` — open the Command Palette (optional per-call overrides for `title`, `picker`, `sources`, `selection`, `on_error`).
 - `palette.cmd(command)` — returns a function that executes `vim.cmd(command)`.
 - `palette.prompt(command)` — returns a function that prefills `:command` on the command line for interactive completion.
 - `palette.func(fn, ...)` — returns a `nil`-safe wrapper binding preset arguments to `fn`.
@@ -170,6 +171,23 @@ palette.add({
     references = palette.cmd('Pick lsp scope="references"'),
   },
 }, { exclude = { "history", "lsp" } })
+```
+
+## Error Handling
+
+By default, errors raised by a palette action are caught and passed to `vim.notify(err, ctx.level, { title = ctx.title })` instead of throwing an uncaught Lua error inside the picker callback:
+
+- Internal `vim.cmd` / `nvim_exec2` wrapper prefixes are stripped so routine Ex errors (such as `E5809: Nothing to remove` or `E32: No file name`) display cleanly at `vim.log.levels.WARN`.
+- Unexpected Lua errors display at `vim.log.levels.ERROR`.
+
+You can customize error handling globally via `palette.setup({ on_error = ... })` or per call via `palette.open({ on_error = ... })`. The callback receives `(err, ctx)` where `ctx` contains `{ name, raw, level, title }`:
+
+```lua
+palette.setup({
+  on_error = function(err, ctx)
+    vim.notify(ctx.name .. ": " .. err, ctx.level, { title = ctx.title })
+  end,
+})
 ```
 
 ## Picker Backends
